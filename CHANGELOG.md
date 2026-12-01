@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-01
 ### Added
 - :template-replacements parameter to CreditNote
 - starkinfra.issuing-card/update-multi, to update several cards in one request (PATCH /v2/issuing-card), through a patch-multi verb in starkinfra.utils.rest
