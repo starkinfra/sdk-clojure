@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-11
 ### Added
 - PublicKey resource with query and page methods
 - :template-replacements parameter to CreditNote
