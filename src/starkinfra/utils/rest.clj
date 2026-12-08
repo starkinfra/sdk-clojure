@@ -66,6 +66,13 @@
       first
       :content))
 
+(defn get-public-keys
+  "Every Stark Infra public key PEM the API lists, newest first, up to ten."
+  [user]
+  (->> (fetch-json user :get "public-key" {:query {:limit 10}})
+       :public-keys
+       (mapv :content)))
+
 (defn post-multi [user path payload query]
   (let [plural (last-name-plural path)
         json (fetch-json user :post (endpoint path)
