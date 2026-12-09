@@ -14,6 +14,7 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 ## [Unreleased]
 ### Added
+- PublicKey resource with query and page methods
 - :template-replacements parameter to CreditNote
 - starkinfra.issuing-card/update-multi, to update several cards in one request (PATCH /v2/issuing-card), through a patch-multi verb in starkinfra.utils.rest
 - :holder-name, :holder-tax-id and :holder-external-id to the params of starkinfra.issuing-card/update, to assign a holder to a pending card

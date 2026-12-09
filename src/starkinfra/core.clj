@@ -95,6 +95,7 @@
    [starkinfra.pix-statement]
    [starkinfra.pix-user]
    [starkinfra.pix-user.statistics]
+   [starkinfra.public-key]
    [starkinfra.request]
    [starkinfra.settings]
    [starkinfra.static-brcode]
