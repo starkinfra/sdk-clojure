@@ -67,11 +67,15 @@
       :content))
 
 (defn get-public-keys
-  "Every Stark Infra public key PEM the API lists, newest first, up to ten."
+  "Every Stark Infra public key PEM the API lists, newest first, up to ten.
+  Throws an `unknownError` ex-info when the reply has no list; an empty list is
+  valid and means no key signs anything."
   [user]
-  (->> (fetch-json user :get "public-key" {:query {:limit 10}})
-       :public-keys
-       (mapv :content)))
+  (let [listed (:public-keys (fetch-json user :get "public-key" {:query {:limit 10}}))]
+    (when-not (sequential? listed)
+      (let [message "The public-key reply does not carry a publicKeys list"]
+        (throw (ex-info message {:errors [{:code "unknownError" :message message}]}))))
+    (mapv :content listed)))
 
 (defn post-multi [user path payload query]
   (let [plural (last-name-plural path)
