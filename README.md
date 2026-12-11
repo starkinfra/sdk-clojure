@@ -78,6 +78,7 @@ This SDK version is compatible with the Stark Infra API v2.
         - [BusinessIdentity](#create-businessidentities): Create business identities
         - [BusinessAttachment](#create-businessattachments): Create business attachments
         - [BusinessAccountRequest](#create-businessaccountrequests): Create business account requests
+    - [PublicKey](#query-stark-infra-public-keys): Public keys used by Stark Infra to sign its responses
     - [Webhook](#webhook):
         - [Webhook](#create-a-webhook-subscription): Configure your webhook endpoints and subscriptions
         - [WebhookEvents](#process-webhook-events): Manage Webhook events
@@ -4280,6 +4281,21 @@ To retrieve information on a single attempt, use the following function:
 
 (println try-out)
 ```
+
+## Query Stark Infra public keys
+
+You can query the public keys Stark Infra uses to sign its responses, such as webhook messages.
+The most recent one is the key currently in use; older ones verify older messages.
+
+```clojure
+(ns my-lib.core
+  (:require [starkinfra.public-key :as public-key]))
+
+(doseq [key (public-key/query {:limit 1})]
+  (println (:content key)))
+```
+
+To page manually, use `public-key/page` with `:cursor` and `:limit`; it returns a map with `:content` and `:cursor`.
 
 ## Request
 
