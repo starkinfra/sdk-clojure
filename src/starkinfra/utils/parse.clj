@@ -4,8 +4,9 @@
   Mirrors core-python's `starkcore/utils/parse.py`: the signature is checked
   against the raw content first and against python's canonical rendering of the
   same JSON second, because the API signs one or the other depending on the
-  route. Both checks are repeated once with a freshly fetched public key, so a
-  key rotation costs one extra request instead of a rejected webhook."
+  route. The cached key (the first usable key of the list) is tried first; on
+  a miss both checks are repeated once against every key of a freshly fetched
+  list, so a key rotation costs one extra request instead of a rejected webhook."
   (:require [cheshire.core :as cheshire]
             [starkinfra.utils.case :refer [cast-keys-to-kebab]]
             [starkinfra.utils.json :as json]
@@ -27,21 +28,15 @@
     (catch Exception _
       (throw (invalid-signature "The provided signature is not valid")))))
 
-(defn- fetch-public-key [user]
-  (PublicKey/fromPem (rest/get-public-key user)))
-
-(defn- cached-public-key [user]
-  (let [environment (:environment user)
-        cached (get @public-keys environment)]
-    (or cached
-        (let [fetched (fetch-public-key user)]
-          (swap! public-keys assoc environment fetched)
-          fetched))))
-
-(defn- refreshed-public-key [user]
-  (let [fetched (fetch-public-key user)]
-    (swap! public-keys assoc (:environment user) fetched)
-    fetched))
+(defn- parse-key
+  "The key `pem` holds, or nil when unreadable: starkbank-ecdsa 1.0.2 knows
+  secp256k1 only and raises generic RuntimeExceptions (NPE for a nil PEM) for
+  anything else. java.lang.Error is not caught."
+  [pem]
+  (try
+    (PublicKey/fromPem pem)
+    (catch Exception _
+      nil)))
 
 (defn- canonical
   "`json.dumps(json.loads(content), sort_keys=True)`, the form the API signs on
@@ -52,11 +47,31 @@
     (catch Exception _
       nil)))
 
-(defn- signature-valid? [content signature public-key]
-  (if (Ecdsa/verify ^String content signature public-key)
-    true
-    (let [normalized (canonical content)]
-      (boolean (and normalized (Ecdsa/verify ^String normalized signature public-key))))))
+(defn- key-verifies?
+  "The content as received against `public-key`, then its canonical form, which
+  is rendered at most once for all keys."
+  [content normalized signature public-key]
+  (boolean (or (Ecdsa/verify ^String content signature public-key)
+               (when-let [rendered @normalized]
+                 (Ecdsa/verify ^String rendered signature public-key)))))
+
+(defn- listed-key-verifies?
+  "Reads the listed PEMs one at a time until a key verifies. The first readable
+  key replaces the cached one; a list with none drops it; a failed fetch throws
+  before the cache is touched."
+  [user verifies?]
+  (let [environment (:environment user)
+        outcome (reduce (fn [cached? pem]
+                          (if-let [public-key (parse-key pem)]
+                            (do (when-not cached?
+                                  (swap! public-keys assoc environment public-key))
+                                (if (verifies? public-key) (reduced :verified) true))
+                            cached?))
+                        false
+                        (rest/get-public-keys user))]
+    (when (false? outcome)
+      (swap! public-keys dissoc environment))
+    (= :verified outcome)))
 
 (defn verify
   "Checks that `content` was signed by Stark Infra and returns it unchanged.
@@ -70,12 +85,15 @@
   ## Return:
     - the verified content string"
   [content signature user]
-  (let [decoded (decode-signature signature)]
-    (cond
-      (signature-valid? content decoded (cached-public-key user)) content
-      (signature-valid? content decoded (refreshed-public-key user)) content
-      :else (throw (invalid-signature
-                    "The provided signature and content do not match the Stark Infra public key")))))
+  (let [decoded (decode-signature signature)
+        normalized (delay (canonical content))
+        verifies? #(key-verifies? content normalized decoded %)
+        cached (get @public-keys (:environment user))]
+    (if (or (and cached (verifies? cached))
+            (listed-key-verifies? user verifies?))
+      content
+      (throw (invalid-signature
+              "The provided signature and content do not match the Stark Infra public key")))))
 
 (defn parse-and-verify
   "Verifies `content` and hydrates it as a kebab-keyed map.
