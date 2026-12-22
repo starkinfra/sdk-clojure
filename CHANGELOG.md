@@ -14,6 +14,7 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 ## [Unreleased]
 ### Added
+- ApiClient user
 - PublicKey resource with query and page methods
 - :template-replacements parameter to CreditNote
 - starkinfra.issuing-card/update-multi, to update several cards in one request (PATCH /v2/issuing-card), through a patch-multi verb in starkinfra.utils.rest

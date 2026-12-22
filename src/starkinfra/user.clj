@@ -79,3 +79,48 @@
   [organization workspace-id]
   (let [scoped (core-organization/orgaization-replace organization workspace-id)]
     (assoc scoped :access-id (access-id scoped))))
+
+(defn api-client
+  "The ApiClient map is an authentication entity for the SDK that signs requests
+  as `api-client/{id}`, or as `api-client/{id}/workspace/{workspace-id}` when it
+  is accessing a specific Workspace.
+  All requests to the Stark Infra API must be authenticated via an SDK user,
+  which must have been previously created at the Stark Infra website
+  [https://web.sandbox.starkinfra.com] or [https://web.starkinfra.com]
+  before you can use it in this SDK. ApiClients may be passed as the user parameter on
+  each request or may be defined as the default user at the start (See README).
+  If you are accessing a specific Workspace using ApiClient credentials, you should
+  specify the workspace ID when building the ApiClient map or by request, using
+  the starkinfra.user/api-client-replace function, which creates a copy of the
+  api-client map with the altered workspace ID.
+
+  ## Parameters (required):
+    - `environment` [string]: environment where the api client is being used. ex: \"sandbox\" or \"production\"
+    - `id` [string]: unique id required to identify api client. ex: \"5656565656565656\"
+    - `private-key` [string]: PEM string of the private key linked to the api client
+
+  ## Parameters (optional):
+    - `workspace-id` [string, default nil]: unique id of the accessed Workspace, if any. ex: nil or \"4848484848484848\"
+
+  ## Return:
+    - ApiClient map"
+  ([environment id private-key]
+   (api-client environment id private-key nil))
+
+  ([environment id private-key workspace-id]
+   (signable (assoc (core-organization/organization environment id private-key workspace-id)
+                    :type "api-client")
+             private-key)))
+
+(defn api-client-replace
+  "Creates a copy of the ApiClient map with the altered workspace ID.
+
+  ## Parameters (required):
+    - `api-client` [map]: ApiClient map returned from starkinfra.user/api-client
+    - `workspace-id` [string]: unique id of the Workspace to be accessed. ex: \"4848484848484848\"
+
+  ## Return:
+    - ApiClient map pointing at the given Workspace"
+  [api-client workspace-id]
+  (let [scoped (assoc api-client :workspace-id workspace-id)]
+    (assoc scoped :access-id (access-id scoped))))

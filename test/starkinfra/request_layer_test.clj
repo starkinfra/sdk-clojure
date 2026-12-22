@@ -15,6 +15,7 @@
             [starkinfra.key :as key]
             [starkinfra.pix-request :as pix-request]
             [starkinfra.request :as request]
+            [starkinfra.settings :as settings]
             [starkinfra.user :as user]
             [starkinfra.utils.case :as casing]
             [starkinfra.utils.json :as json]))
@@ -26,6 +27,8 @@
 (def ^:private project (delay (user/project "sandbox" "5656565656565656" @pem)))
 (def ^:private organization (delay (user/organization "sandbox" "5656565656565656" @pem)))
 (def ^:private scoped (delay (user/organization "sandbox" "5656565656565656" @pem "4848484848484848")))
+(def ^:private api-client (delay (user/api-client "sandbox" "5656565656565656" @pem)))
+(def ^:private scoped-api-client (delay (user/api-client "sandbox" "5656565656565656" @pem "4848484848484848")))
 
 
 (defn- page-body [rows cursor]
@@ -141,11 +144,35 @@
       (is (= "organization/5656565656565656/workspace/4848484848484848"
              (access-id (user/organization-replace @organization "4848484848484848")))))
 
+    (testing "an api client with no workspace signs as api-client/{id}"
+      (is (= "api-client/5656565656565656" (access-id @api-client)))
+      (is (= "api-client/5656565656565656"
+             (access-id (user/api-client "sandbox" "5656565656565656" @pem "")))))
+
+    (testing "an api client scoped to a workspace names it"
+      (is (= "api-client/5656565656565656/workspace/4848484848484848"
+             (access-id @scoped-api-client)))
+      (is (= "api-client/5656565656565656/workspace/4848484848484848"
+             (access-id (user/api-client-replace @api-client "4848484848484848")))))
+
     (testing "the access id is also readable on the user map itself"
       (is (= "project/5656565656565656" (:access-id @project)))
       (is (= "organization/5656565656565656" (:access-id @organization)))
       (is (= "organization/5656565656565656/workspace/4848484848484848"
              (:access-id @scoped))))))
+
+(deftest default-api-client-signs-requests-without-a-user
+  (testing "an api client set as the default user signs the calls that name no user"
+    (let [[sent handler] (recorder [{:status 200 :body (page-body 0 "")}])
+          credentials @settings/credentials]
+      (try
+        (settings/user @scoped-api-client)
+        (with-redefs [client/request handler]
+          (pix-request/page {}))
+        (is (= "api-client/5656565656565656/workspace/4848484848484848"
+               (get-in (first @sent) [:headers "Access-Id"])))
+        (finally
+          (settings/user credentials))))))
 
 (deftest signed-request-headers
   (testing "the three Access-* headers and the User-Agent the API expects"

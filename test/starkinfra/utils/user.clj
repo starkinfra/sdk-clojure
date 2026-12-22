@@ -21,11 +21,19 @@
                             (System/getenv "SANDBOX_ORGANIZATION_ID")
                             (System/getenv "SANDBOX_ORGANIZATION_PRIVATE_KEY"))))
 
+(def starkinfra-api-client
+  (delay (user/api-client (sandbox-only "sandbox")
+                          (System/getenv "SANDBOX_API_CLIENT_ID")
+                          (System/getenv "SANDBOX_API_CLIENT_PRIVATE_KEY"))))
+
 (defn set-project []
   (settings/user @starkinfra-project))
 
 (defn set-organization []
   (settings/user @starkinfra-organization))
+
+(defn set-api-client []
+  (settings/user @starkinfra-api-client))
 
 (defn bank-code []
   (System/getenv "SANDBOX_BANK_CODE"))

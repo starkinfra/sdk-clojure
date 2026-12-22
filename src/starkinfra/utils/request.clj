@@ -45,10 +45,13 @@
 (defn access-id
   "python's `User.access_id()`: a Project signs as `project/{id}`, an
   Organization as `organization/{id}`, or as
-  `organization/{id}/workspace/{workspace-id}` while it is scoped to one."
+  `organization/{id}/workspace/{workspace-id}` while it is scoped to one. An
+  ApiClient follows the Organization with the `api-client` prefix, except that
+  an empty workspace-id counts as none."
   [{:keys [type id workspace-id]}]
-  (if (and (= "organization" type) workspace-id)
-    (str "organization/" id "/workspace/" workspace-id)
+  (if (or (and (= "organization" type) workspace-id)
+          (and (= "api-client" type) (seq (str workspace-id))))
+    (str type "/" id "/workspace/" workspace-id)
     (str type "/" id)))
 
 (defn- percent-encode [text]
@@ -169,7 +172,7 @@
   "Signs and sends one request to the Stark Infra API.
 
   ## Parameters (required):
-    - `user` [map]: Project or Organization map
+    - `user` [map]: Project, Organization or ApiClient map
     - `method` [keyword]: `:get`, `:post`, `:patch`, `:put` or `:delete`
     - `path` [string]: route with no leading slash. ex: \"pix-request/123\"
 
