@@ -15,10 +15,10 @@
 
 
 (defn user
-  "Sets a default user (project or organization) to be automatically used in all requests.
+  "Sets a default user (project, organization or api-client) to be automatically used in all requests.
 
   ## Parameters (required):
-    - `user` [map]: Project or Organization map returned from starkinfra.user/project or starkinfra.user/organization"
+    - `user` [map]: Project, Organization or ApiClient map returned from starkinfra.user/project, starkinfra.user/organization or starkinfra.user/api-client"
   [user]
   (reset! credentials user))
 

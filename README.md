@@ -166,13 +166,15 @@ computer where it will be used in the new Project creation.
 
 ## 3. Register your user credentials
 
-You can interact directly with our API using two types of users: Projects and Organizations.
+You can interact directly with our API using three types of users: Projects, Organizations and ApiClients.
 
 - **Projects** are workspace-specific users, that is, they are bound to the workspaces they are created in.
 One workspace can have multiple Projects.
 - **Organizations** are general users that control your entire organization.
 They can control all your Workspaces and even create new ones. The Organization is bound to your company's tax ID only.
 Since this user is unique in your entire organization, only one credential can be linked to it.
+- **ApiClients** are users designed for integrations. They sign your requests with or without a specific Workspace,
+depending on whether you inform a workspace-id.
 
 3.1. To create a Project in Sandbox:
 
@@ -240,6 +242,25 @@ IF16ZoTVt1FzZ8WkYQ3XomRD4HS13A==
 (starkinfra.pix-balance/get {} (user/organization-replace organization "4848484848484848"))
 ```
 
+3.3. To use ApiClient credentials in Sandbox:
+
+3.3.1. Use the ApiClient ID and private key to create the map below:
+
+```clojure
+(ns my-lib.core
+  (:require [starkinfra.user :as user]))
+
+(def api-client (user/api-client
+                  "sandbox"
+                  "5656565656565656"
+                  private-key-content
+                  nil))  ;You only need to set the workspace-id when you are operating a specific workspace
+
+;To dynamically use your api client credentials in a specific workspace-id,
+;you can use the api-client-replace function:
+(starkinfra.pix-balance/get {} (user/api-client-replace api-client "4848484848484848"))
+```
+
 NOTE 1: Never hard-code your private key. Get it from an environment variable or an encrypted database.
 
 NOTE 2: We support `"sandbox"` and `"production"` as environments.
@@ -248,9 +269,9 @@ NOTE 3: The credentials you registered in `sandbox` do not exist in `production`
 
 ## 4. Setting up the user
 
-There are three kinds of users that can access our API: **Organization**, **Project** and **Member**.
+There are four kinds of users that can access our API: **Organization**, **Project**, **ApiClient** and **Member**.
 
-- `Project` and `Organization` are designed for integrations and are the ones meant for our SDKs.
+- `Project`, `Organization` and `ApiClient` are designed for integrations and are the ones meant for our SDKs.
 - `Member` is the one you use when you log into our webpage with your e-mail.
 
 There are two ways to inform the user to the SDK:
@@ -261,7 +282,7 @@ There are two ways to inform the user to the SDK:
 (ns my-lib.core
   (:require [starkinfra.pix-balance :as pix-balance]))
 
-(def balance (pix-balance/get {} project))  ;or organization
+(def balance (pix-balance/get {} project))  ;or organization or api-client
 ```
 
 4.2 Set it as a default user in the SDK:
@@ -271,7 +292,7 @@ There are two ways to inform the user to the SDK:
   (:require [starkinfra.pix-balance :as pix-balance]
             [starkinfra.settings :as settings]))
 
-(settings/user project)  ;or organization
+(settings/user project)  ;or organization or api-client
 
 (def balance (pix-balance/get))
 ```

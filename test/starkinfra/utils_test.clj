@@ -154,6 +154,33 @@
              (:access-id (user/organization "sandbox" "5656565656565656"
                                             (:private-pem pair) "4848484848484848"))))))
 
+  (testing "an api client access id names the workspace only when one is given"
+    (let [pem (:private-pem (key/create))
+          api-client (user/api-client "sandbox" "5656565656565656" pem)]
+      (is (= "sandbox" (:environment api-client)))
+      (is (= "api-client" (:type api-client)))
+      (is (= pem (:private-key api-client)))
+      (is (= "api-client/5656565656565656" (:access-id api-client)))
+      (is (= "api-client/5656565656565656"
+             (:access-id (user/api-client "sandbox" "5656565656565656" pem nil))))
+      (is (= "api-client/5656565656565656"
+             (:access-id (user/api-client "sandbox" "5656565656565656" pem ""))))
+      (is (= "api-client/5656565656565656/workspace/4848484848484848"
+             (:access-id (user/api-client "sandbox" "5656565656565656" pem "4848484848484848"))))))
+
+  (testing "api-client-replace returns another api client and leaves the original as it was"
+    (let [pem (:private-pem (key/create))
+          api-client (user/api-client "sandbox" "5656565656565656" pem "4848484848484848")
+          replaced (user/api-client-replace api-client "4949494949494949")]
+      (is (= "api-client" (:type replaced)))
+      (is (= pem (:private-key replaced)))
+      (is (= "4949494949494949" (:workspace-id replaced)))
+      (is (= "api-client/5656565656565656/workspace/4949494949494949" (:access-id replaced)))
+      (is (= "api-client/5656565656565656" (:access-id (user/api-client-replace api-client ""))))
+      (is (= "api-client" (:type api-client)))
+      (is (= "4848484848484848" (:workspace-id api-client)))
+      (is (= "api-client/5656565656565656/workspace/4848484848484848" (:access-id api-client)))))
+
   (testing "both user shapes keep the pem, which is what signs a request"
     (let [pair (key/create)]
       (is (= (:private-pem pair) (:private-key (user/project "sandbox" "1" (:private-pem pair)))))
@@ -162,7 +189,18 @@
   (testing "a malformed private key is refused at the boundary"
     (is (thrown? IllegalArgumentException (user/project "sandbox" "1" "not a pem")))
     (is (thrown? IllegalArgumentException
-                 (user/project "staging" "1" (:private-pem (key/create)))))))
+                 (user/project "staging" "1" (:private-pem (key/create)))))
+    (let [refusal (fn [build environment pem]
+                    (try
+                      (build environment "1" pem)
+                      nil
+                      (catch Exception exception
+                        [(class exception) (.getMessage exception)])))
+          pem (:private-pem (key/create))]
+      (doseq [[environment private-key] [["sandbox" "not a pem"] ["staging" pem]]]
+        (is (some? (refusal user/api-client environment private-key)))
+        (is (= (refusal user/organization environment private-key)
+               (refusal user/api-client environment private-key)))))))
 
 (deftest settings-defaults-and-setters
   (testing "the shipped defaults"
